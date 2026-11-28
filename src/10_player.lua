@@ -129,15 +129,27 @@ function Ess.Player.resetFuel(uChar)
         Ess.Player.giveFuel(nCurrentFuel - nCurrentFuel)
 end
 
-function Ess.Player.setInfiniteFuel(uChar, isEnabled) -- make a var = Ess.State("identifierString", { arg = false }) and var.arg = not var.arg with this function to use it in a menu context
-        local SupportDetector = Ess.On.script("SupportUsed", function(oSupport) -- huge thanks to AustinKregel for help making this
-        Ess.Player.giveFuel(oSupport.nFuelConsumed)
-        return isEnabled and true or false
+function Ess.Player.setInfiniteFuel(uChar, isEnabled)
+    local S = Ess.State("EssInfiniteFuelStateLabel", { isEnabled = false })
+    if isEnabled == nil then isEnabled = not S.isEnabled end -- if a menu presents no args, isEnabled is nil. Force it to Bool.
+    isEnabled = isEnabled and true or false -- isEnabled can be true or false
+    if isEnabled and not S.isEnabled then
+        S.stop = Ess.On.script("SupportUsed", function(oSupport)
+            local n = oSupport and oSupport.nFuelConsumed
+            if n and n > 0 then Ess.Player.giveFuel(n) end     -- check the cost and refund what was charged
         end)
+        S.isEnabled = true -- force the State's bool to true to track it
+    elseif not isEnabled and S.isEnabled then
+        if S.stop then S.stop(); S.stop = nil end  -- disable the On.script, nil it out, and return Supportcosts to normal
+        S.isEnabled = false        -- force the Bool to false for State tracking
+    end
+    return S.isEnabled     -- show the result
 end
 
-function Ess.Player.getInfiniteFuel(uChar) -- trying to see if menu:switch("label",get,set) can be used in my menu instead of menu:entry for boolgetting/boolsetting
-        -- awaiting solution
+-- compares the actual state of setInfiniteFuel to true
+-- the left side returns its own Bool. so if false == true, result is false
+function Ess.Player.getInfiniteFuel(uChar)
+    return Ess.State("EssInfiniteFuelStateLabel", { isEnabled = false }).isEnabled == true
 end
 -- end functions by Ferdilanz /
 
