@@ -37,6 +37,8 @@
 --   Ess.Human.refillAmmo(uWeapon)                  the confirmed "set to GetMaxReserveAmmo" one-liner,
 --                                                   independently duplicated across pmccon001.lua/vzacon001.lua
 --   Ess.Human.setInfiniteAmmo(uChar, bOn)          Object.SetInfiniteAmmo -- maxes reserve ammo forever
+--   Ess.Human.getInfiniteAmmo(uChar)              <-- written by Ferdilanz for the "menace.pro" discord
+--                                                     | a getter for state tracking in menus |
 --   Ess.Easy.Human.giveWeapon(uChar, sTemplateName) -> ok    spawn-free "just give them a gun by name"
 
 local Ess = _G.Ess
@@ -128,6 +130,10 @@ end
 function Ess.Human.setInfiniteAmmo(uChar, bOn)
     Ess.Safe.quiet(Object.SetInfiniteAmmo, uChar, bOn and true or false)
 end
+
+--[[function Ess.Human.getInfiniteAmmo(uChar)
+    -- awaiting solution
+end--]]
 
 -- Ess.Easy.Human.giveWeapon(uChar, sTemplateName) -> ok
 -- LIVE-CONFIRMED this session: Pg.GetGuidByName(sTemplateName) resolves a weapon TEMPLATE name (e.g.
