@@ -104,50 +104,62 @@ function Ess.Player.giveFuel(n)
     local ok = Ess.Safe.quiet(MrxPmc.AddFuelQty, n)
     return ok and true or false
 end
+
 -- below functions by Ferdilanz \
-function Ess.Player.addFuelCapacity(n) -- just a simple add x to y. Surprisingly not as complex as SetFuelCapacity
+function Ess.Player.addFuelCapacity(n)
+    -- just a simple add x to y. Surprisingly not as complex as SetFuelCapacity
     local ok = Ess.Safe.quiet(MrxPmc.AddFuelCapacity, n)
     return ok and true or false
 end
 
 function Ess.Player.setFuelCapacity(n)
     local ok, good = Ess.Safe.quiet(MrxPmc.SetFuelCapacity, n, true, true) -- MrxPmc.SetFuelCapacity(nQty, bCheat, bDoNotSyncFuel)
-    if ok and good then                                                    -- where bCheat ignores the min300-9999max limit
-        Ess.Safe.quiet(MrxPmc.DisplayResources)                            -- and bDoNotSyncFuel allows CurrentFuel to exceed capaxity
-    end                                                                    -- We have to DisplayResources to get the capaxity to update
+    if ok and good then                                                    -- bCheat ignores the min300-9999max capacity limit
+        Ess.Safe.quiet(MrxPmc.DisplayResources)                            -- bDoNotSyncFuel being true allows CurrentFuel to exceed capacity
+    end                                                                    -- We have to call DisplayResources to update the UI with the new capacity
     return (ok and good) and true or false
 end
 
-function Ess.Player.fillFuel(uChar) -- arg looking for Ess.Player.character(i) where i=0 for host or i=1 for client
-        local nCurrentFuel, nFuelCapacity = Ess.Player.fuel() -- idk I just felt like putting an arg for the function, maybe it'll help for MP/co-op
-        local nDiff = (nFuelCapacity - nCurrentFuel)
-        Ess.Player.giveFuel(nCurrentFuel + nDiff)
+-- arg looking for Ess.Player.character(i) where i=0 for host or i=1 for client
+-- felt like putting an arg for the function, idk maybe it'll help for MP/co-op in the future
+function Ess.Player.fillFuel(uChar)
+    local nCurrentFuel, nFuelCapacity = Ess.Player.fuel()
+    local nDiff = (nFuelCapacity - nCurrentFuel)
+    Ess.Player.giveFuel(nCurrentFuel + nDiff)
 end
 
 function Ess.Player.resetFuel(uChar)
-        local nCurrentFuel, nFuelCapacity = Ess.Player.fuel()
-        Ess.Player.giveFuel(nCurrentFuel - nCurrentFuel)
+    -- Ess.Player.fuel() gets both current and capacity in this specific format
+    -- cannot choose whether to get only current or capacity, both are required
+    local nCurrentFuel, nFuelCapacity = Ess.Player.fuel()
+    Ess.Player.giveFuel(nCurrentFuel - nCurrentFuel)
 end
 
 function Ess.Player.setInfiniteFuel(uChar, isEnabled)
-    local S = Ess.State("EssInfiniteFuelStateLabel", { isEnabled = false })
-    if isEnabled == nil then isEnabled = not S.isEnabled end -- if a menu presents no args, isEnabled is nil. Force it to Bool.
+    -- start a state tracker so the getter can find its value
+    local EssInfiniteFuelState = Ess.State("EssInfiniteFuelStateLabel", { isEnabled = false })
+    -- if a menu presents no args, isEnabled is nil. Force it to Bool.
+    if isEnabled == nil then isEnabled = not EssInfiniteFuelState.isEnabled end 
     isEnabled = isEnabled and true or false -- isEnabled can be true or false
-    if isEnabled and not S.isEnabled then
-        S.stop = Ess.On.script("SupportUsed", function(oSupport)
+    if isEnabled and not EssInfiniteFuelState.isEnabled then
+        EssInfiniteFuelState.stop = Ess.On.script("SupportUsed", function(oSupport)
             local n = oSupport and oSupport.nFuelConsumed
             if n and n > 0 then Ess.Player.giveFuel(n) end     -- check the cost and refund what was charged
         end)
-        S.isEnabled = true -- force the State's bool to true to track it
-    elseif not isEnabled and S.isEnabled then
-        if S.stop then S.stop(); S.stop = nil end  -- disable the On.script, nil it out, and return Supportcosts to normal
-        S.isEnabled = false        -- force the Bool to false for State tracking
+        -- force the State's bool to true to track it with the getter
+        EssInfiniteFuelState.isEnabled = true 
+    elseif not isEnabled and EssInfiniteFuelState.isEnabled then
+        -- disable the On.script, nil it out, and return Supportcosts to normal
+        -- stop() is a real thing for On.script to use. It's not well documented imo
+        if EssInfiniteFuelState.stop then EssInfiniteFuelState.stop(); EssInfiniteFuelState.stop = nil end
+        -- force the state Bool to false for tracking
+        EssInfiniteFuelState.isEnabled = false
     end
-    return S.isEnabled     -- show the result
+    return EssInfiniteFuelState.isEnabled -- give the result back to the State
 end
 
 -- compares the actual state of setInfiniteFuel to true
--- the left side returns its own Bool. so if false == true, result is false
+-- the left side evals to its own Bool. so if false == true, result is false
 function Ess.Player.getInfiniteFuel(uChar)
     return Ess.State("EssInfiniteFuelStateLabel", { isEnabled = false }).isEnabled == true
 end
