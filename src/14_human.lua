@@ -121,17 +121,13 @@ function Ess.Human.refillAmmo(uWeapon)
     Ess.Human.setAmmo(uWeapon, Ess.Human.maxAmmo(uWeapon))
 end
 
---[[ Ess.Human.setInfiniteAmmo(uChar, bOn) -- CONFIRMED live-tested (wiki/snippets.md): Object.SetInfiniteAmmo
+-- Ess.Human.setInfiniteAmmo(uChar, bOn) -- CONFIRMED live-tested (wiki/snippets.md): Object.SetInfiniteAmmo
 -- keeps RESERVE ammo maxed forever; the magazine currently being fired still empties normally and still
 -- needs a reload (grenades: infinite reserve, still thrown one at a time). Note this is on the Object
 -- namespace (a character guid), not Human/Weapon -- kept in this file anyway since it's still squarely a
 -- "character ammo" concern, matching Ess.Human's own existing habit of folding in the small Weapon
 -- namespace for the same reason.
-function Ess.Human.setInfiniteAmmo(uChar, bOn)
-    Ess.Safe.quiet(Object.SetInfiniteAmmo, uChar, bOn and true or false)
-end --]]
-
-function Ess.Human.setInfiniteAmmo(uChar, bOn)
+function Ess.Human.setInfiniteAmmo(uChar, bOn) -- newVer of InfAmmo that allows a getter to track its state
     local S = Ess.State("EssInfiniteAmmoStateLabel", { bOn = false })
     if bOn == nil then bOn = not S.bOn end -- if a menu presents no args, bOn is nil. Force it to Bool.
     bOn = bOn and true or false
@@ -140,7 +136,7 @@ function Ess.Human.setInfiniteAmmo(uChar, bOn)
     return S.bOn
 end
 
-function Ess.Human.getInfiniteAmmo(uChar) -- compare the actual state with true. if returns false == true, result is false
+function Ess.Human.getInfiniteAmmo(uChar) -- compare actual state with true. when false == true, result is false
     return Ess.State("EssInfiniteAmmoStateLabel", { bOn = false }).bOn == true
 end
 
