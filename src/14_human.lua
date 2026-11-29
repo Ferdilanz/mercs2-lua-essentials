@@ -121,7 +121,7 @@ function Ess.Human.refillAmmo(uWeapon)
     Ess.Human.setAmmo(uWeapon, Ess.Human.maxAmmo(uWeapon))
 end
 
--- Ess.Human.setInfiniteAmmo(uChar, bOn) -- CONFIRMED live-tested (wiki/snippets.md): Object.SetInfiniteAmmo
+--[[ Ess.Human.setInfiniteAmmo(uChar, bOn) -- CONFIRMED live-tested (wiki/snippets.md): Object.SetInfiniteAmmo
 -- keeps RESERVE ammo maxed forever; the magazine currently being fired still empties normally and still
 -- needs a reload (grenades: infinite reserve, still thrown one at a time). Note this is on the Object
 -- namespace (a character guid), not Human/Weapon -- kept in this file anyway since it's still squarely a
@@ -129,11 +129,20 @@ end
 -- namespace for the same reason.
 function Ess.Human.setInfiniteAmmo(uChar, bOn)
     Ess.Safe.quiet(Object.SetInfiniteAmmo, uChar, bOn and true or false)
+end --]]
+
+function Ess.Human.setInfiniteAmmo(uChar, bOn)
+    local S = Ess.State("EssInfiniteAmmoStateLabel", { bOn = false })
+    if bOn == nil then bOn = not S.bOn end -- if a menu presents no args, bOn is nil. Force it to Bool.
+    bOn = bOn and true or false
+    local ok = Ess.Safe.quiet(Object.SetInfiniteAmmo, uChar, bOn)
+    if ok then S.bOn = bOn end          -- only record the new value if the engine call succeeded
+    return S.bOn
 end
 
---[[function Ess.Human.getInfiniteAmmo(uChar)
-    -- awaiting solution
-end--]]
+function Ess.Human.getInfiniteAmmo(uChar) -- compare the actual state with true. if returns false == true, result is false
+    return Ess.State("EssInfiniteAmmoStateLabel", { bOn = false }).bOn == true
+end
 
 -- Ess.Easy.Human.giveWeapon(uChar, sTemplateName) -> ok
 -- LIVE-CONFIRMED this session: Pg.GetGuidByName(sTemplateName) resolves a weapon TEMPLATE name (e.g.
