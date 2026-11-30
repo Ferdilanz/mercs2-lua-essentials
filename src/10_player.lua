@@ -7,7 +7,9 @@
 --   Ess.Player.giveCash(n)                          routes through MrxPmc.AddCashQty (HUD-updating)
 --   Ess.Player.giveFuel(n)                          routes through MrxPmc.AddFuelQty (HUD-updating)
 --
---   Ess.Player.addFuelCapacity(n)                    -- written by Ferdilanz for the "menace.pro" Discord v
+--   Ess.Player.setInfiniteCash(uChar, isEnabled)     -- written by Ferdilanz for the "menace.pro" Discord v
+--   Ess.Player.getInfiniteCash(uChar)                                      |
+--   Ess.Player.addFuelCapacity(n)                                          |
 --   Ess.Player.setFuelCapacity(n)                                          |
 --   Ess.Player.fillFuel(uChar)                                             |
 --   Ess.Player.resetFuel(uChar)                                            |
@@ -106,6 +108,33 @@ function Ess.Player.giveFuel(n)
 end
 
 -- below functions by Ferdilanz \
+-- the only script that cash deductions route through is "CashAdded"
+-- if triggered, calculate the amount deducted and refund it
+-- nAmtAdded is negative when cash is deducted; positive when awarded
+-- invert the giveCash sign to negative to award cash against nAmtAdded
+-- A "double negatice" ends as positive.
+function Ess.Player.setInfiniteCash(uChar, isEnabled)
+    local EssInfiniteCashState = Ess.State("EssInfiniteCashStateLabel", { isEnabled = false })
+    if isEnabled == nil then isEnabled = not EssInfiniteCashState.isEnabled end
+    isEnabled = isEnabled and true or false
+    if isEnabled and not EssInfiniteCashState.isEnabled then
+        EssInfiniteCashState.stop = Ess.On.script("CashAdded", function(tPayload)
+            local n = tPayload and tPayload.nAmtAdded
+            if n and n < 0 then Ess.Player.giveCash(-n) end
+        end)
+        EssInfiniteCashState.isEnabled = true
+    elseif not isEnabled and EssInfiniteCashState.isEnabled then
+        if EssInfiniteCashState.stop then EssInfiniteCashState.stop(); EssInfiniteCashState.stop = nil end
+        EssInfiniteCashState.isEnabled = false
+    end
+    return EssInfiniteCashState.isEnabled
+end
+
+-- compare the setter's state value against true. if false == true, result is false
+function Ess.Player.getInfiniteCash(uChar)
+    return Ess.State("EssInfiniteCashStateLabel", { isEnabled = false }).isEnabled == true
+end
+
 function Ess.Player.addFuelCapacity(n)
     -- just a simple add x to y. Surprisingly not as complex as SetFuelCapacity
     local ok = Ess.Safe.quiet(MrxPmc.AddFuelCapacity, n)
