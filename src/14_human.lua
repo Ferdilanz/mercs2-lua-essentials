@@ -127,16 +127,22 @@ end
 -- namespace (a character guid), not Human/Weapon -- kept in this file anyway since it's still squarely a
 -- "character ammo" concern, matching Ess.Human's own existing habit of folding in the small Weapon
 -- namespace for the same reason.
-function Ess.Human.setInfiniteAmmo(uChar, bOn) -- newVer of InfAmmo that allows a getter to track its state
-    local S = Ess.State("EssInfiniteAmmoStateLabel", { bOn = false })
-    if bOn == nil then bOn = not S.bOn end -- if a menu presents no args, bOn is nil. Force it to Bool.
+-- this is a new version of setInfiniteAmmo that allows a getter to track its state
+function Ess.Human.setInfiniteAmmo(uChar, bOn)
+    local EssInfiniteAmmoState = Ess.State("EssInfiniteAmmoStateLabel", { bOn = false })
+    -- if a menu presents no args, bOn is nil. Force it to Bool.
+    if bOn == nil then bOn = not EssInfiniteAmmoState.bOn end
     bOn = bOn and true or false
+    -- Object.SetInfiniteAmmo is a native function in the engine itself
+    -- so it gets called safely & silently under the Ess wrapper
     local ok = Ess.Safe.quiet(Object.SetInfiniteAmmo, uChar, bOn)
-    if ok then S.bOn = bOn end          -- only record the new value if the engine call succeeded
-    return S.bOn
+    if ok then EssInfiniteAmmoState.bOn = bOn end
+    -- send the result back to the State so the getter can track it
+    return EssInfiniteAmmoState.bOn
 end
 
-function Ess.Human.getInfiniteAmmo(uChar) -- compare actual state with true. when false == true, result is false
+-- compare actual state with true. when false == true, result is false
+function Ess.Human.getInfiniteAmmo(uChar)
     return Ess.State("EssInfiniteAmmoStateLabel", { bOn = false }).bOn == true
 end
 
