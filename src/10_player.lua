@@ -112,7 +112,7 @@ end
 -- if triggered, calculate the amount deducted and refund it
 -- nAmtAdded is negative when cash is deducted; positive when awarded
 -- invert the giveCash sign to negative to award cash against nAmtAdded
--- A "double negatice" ends as positive.
+-- A "double negative" ends as positive.
 function Ess.Player.setInfiniteCash(uChar, isEnabled)
     local EssInfiniteCashState = Ess.State("EssInfiniteCashStateLabel", { isEnabled = false })
     if isEnabled == nil then isEnabled = not EssInfiniteCashState.isEnabled end
