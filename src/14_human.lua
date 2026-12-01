@@ -9,9 +9,11 @@
 --                                                 deliberately does NOT expose that one.
 --   Ess.Human.dropWeapon(uChar, uWeapon)         Human.Inventory.DropWeapon
 --   Ess.Human.primaryWeapon(uChar) -> uGuid|nil   Human.Inventory.GetPrimaryWeapon
---   Ess.Human.dropAllWeapons(uChar, sGetMainhandWeapon, sGetOffhandWeapon) <- written by Ferdilanz for the "menace.pro" Discord
 --   Ess.Human.secondaryWeapon(uChar) -> uGuid|nil Human.Inventory.GetSecondaryWeapon
 --   Ess.Human.allWeapons(uChar) -> { uGuid, ... }  Human.Inventory.GetAllWeapons (never nil, empty table)
+--   Ess.Human.dropAllWeapons(uChar)               -- written by Ferdilanz for the "menace.pro" Discord v
+--   Ess.Human.dropPrimaryWeapons(uChar)                                     |
+--   Ess.Human.dropSecondaryWeapons(uChar)         -- written by Ferdilanz for the "menace.pro" Discord ^
 --   Ess.Human.setAllWeapons(uChar, tWeaponGuids)  Human.Inventory.SetAllWeapons
 --   Ess.Human.reloadAll(uChar)                    Human.Inventory.ReloadAll(uChar, false)
 --   Ess.Human.doAction(uChar, sActionName)        Human.DoAction -- e.g. "Cower"/"Stand"/"Proximity"
@@ -57,18 +59,6 @@ function Ess.Human.primaryWeapon(uChar)
     return (ok and w) or nil
 end
 
-function Ess.Human.dropAllWeapons(uChar, sGetMainhandWeapon, sGetOffhandWeapon)
-        local uChar = Ess.Player.character(i)
-        local sGetMainhandWeapon = Ess.Human.primaryWeapon(uChar)
-        if sGetMainhandWeapon then
-            Ess.Safe.quiet(Human.Inventory.DropWeapon(uChar, sGetMainhandWeapon))
-        end
-        local sGetOffhandWeapon = Ess.Human.primaryWeapon(uChar)
-        if sGetOffhandWeapon then
-            Ess.Safe.quiet(Human.Inventory.DropWeapon(uChar, sGetOffhandWeapon))
-        end
-end
-
 function Ess.Human.secondaryWeapon(uChar)
     local ok, w = Ess.Safe.quiet(Human.Inventory.GetSecondaryWeapon, uChar)
     return (ok and w) or nil
@@ -79,6 +69,20 @@ function Ess.Human.allWeapons(uChar)
     if ok and type(t) == "table" then return t end
     return {}
 end
+
+-- below functions by Ferdilanz v
+function Ess.Human.dropAllWeapons(uChar)
+    -- awaiting solution
+end
+
+function Ess.Human.dropPrimaryWeapons(uChar)
+    -- awaiting solution
+end
+
+function Ess.Human.dropSecondaryWeapons(uChar)
+    -- awaiting solution
+end
+-- end functions by Ferdilanz ^
 
 function Ess.Human.setAllWeapons(uChar, tWeaponGuids)
     return Ess.Safe.quiet(Human.Inventory.SetAllWeapons, uChar, tWeaponGuids) and true or false
