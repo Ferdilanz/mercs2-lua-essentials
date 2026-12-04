@@ -153,15 +153,20 @@ end
 -- felt like putting an arg for the function, idk maybe it'll help for MP/co-op in the future
 function Ess.Player.fillFuel(uChar)
     local nCurrentFuel, nFuelCapacity = Ess.Player.fuel()
-    local nDiff = (nFuelCapacity - nCurrentFuel)
-    Ess.Player.giveFuel(nCurrentFuel + nDiff)
+    if not (nCurrentFuel and nFuelCapacity) then return false end
+    -- giveFuel ADDS its amount (MrxPmc.AddFuelQty), so top up by the difference only: adding the whole
+    -- capacity also fills the tank (AddFuelQty clamps) but reports a full tank's worth to the HUD and stats
+    return Ess.Player.giveFuel(nFuelCapacity - nCurrentFuel)
 end
 
 function Ess.Player.resetFuel(uChar)
     -- Ess.Player.fuel() gets both current and capacity in this specific format
     -- cannot choose whether to get only current or capacity, both are required
-    local nCurrentFuel, nFuelCapacity = Ess.Player.fuel()
-    Ess.Player.giveFuel(nCurrentFuel - nCurrentFuel)
+    local nCurrentFuel = Ess.Player.fuel()
+    if not nCurrentFuel then return false end
+    -- take the current amount away: an empty tank. Like any drain to zero, this starts the game's "NoFuel"
+    -- tutorial hint (MrxPmc.AddFuelQty)
+    return Ess.Player.giveFuel(-nCurrentFuel)
 end
 
 function Ess.Player.setInfiniteFuel(uChar, isEnabled)
