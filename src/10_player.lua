@@ -6,6 +6,16 @@
 --   Ess.Player.camera(i)    -> uCameraGuid | nil    resolves index -> Player.GetCamera(slot) in one call
 --   Ess.Player.giveCash(n)                          routes through MrxPmc.AddCashQty (HUD-updating)
 --   Ess.Player.giveFuel(n)                          routes through MrxPmc.AddFuelQty (HUD-updating)
+--
+--   Ess.Player.setInfiniteCash(uChar, isEnabled)     -- written by Ferdilanz for the "menace.pro" Discord v
+--   Ess.Player.getInfiniteCash(uChar)                                      |
+--   Ess.Player.addFuelCapacity(n)                                          |
+--   Ess.Player.setFuelCapacity(n)                                          |
+--   Ess.Player.fillFuel(uChar)                                             |
+--   Ess.Player.resetFuel(uChar)                                            |
+--   Ess.Player.setInfiniteFuel(uChar, isEnabled)                           |
+--   Ess.Player.getInfiniteFuel(uChar)                -- written by Ferdilanz for the "menace.pro" Discord ^
+--
 --   Ess.Player.pose(i)      -> x, y, z, yaw, uChar, uPlayerSlot
 --   Ess.Player.targetUnderReticle(i) -> uGuid|nil, x, y, z    "what am I aiming at" -- the flagship reason
 --                                        the wiki's whole Engine Namespaces section exists at all
@@ -96,6 +106,93 @@ function Ess.Player.giveFuel(n)
     local ok = Ess.Safe.quiet(MrxPmc.AddFuelQty, n)
     return ok and true or false
 end
+
+-- below functions by Ferdilanz \
+-- the only script that cash deductions route through is "CashAdded"
+-- if triggered, calculate the amount deducted and refund it
+-- nAmtAdded is negative when cash is deducted; positive when awarded
+-- invert the giveCash sign to negative to award cash against nAmtAdded
+-- A "double negative" ends as positive.
+function Ess.Player.setInfiniteCash(uChar, isEnabled)
+    local EssInfiniteCashState = Ess.State("EssInfiniteCashStateLabel", { isEnabled = false })
+    if isEnabled == nil then isEnabled = not EssInfiniteCashState.isEnabled end
+    isEnabled = isEnabled and true or false
+    if isEnabled and not EssInfiniteCashState.isEnabled then
+        EssInfiniteCashState.stop = Ess.On.script("CashAdded", function(tPayload)
+            local n = tPayload and tPayload.nAmtAdded
+            if n and n < 0 then Ess.Player.giveCash(-n) end
+        end)
+        EssInfiniteCashState.isEnabled = true
+    elseif not isEnabled and EssInfiniteCashState.isEnabled then
+        if EssInfiniteCashState.stop then EssInfiniteCashState.stop(); EssInfiniteCashState.stop = nil end
+        EssInfiniteCashState.isEnabled = false
+    end
+    return EssInfiniteCashState.isEnabled
+end
+
+-- compare the setter's state value against true. if false == true, result is false
+function Ess.Player.getInfiniteCash(uChar)
+    return Ess.State("EssInfiniteCashStateLabel", { isEnabled = false }).isEnabled == true
+end
+
+function Ess.Player.addFuelCapacity(n)
+    -- just a simple add x to y. Surprisingly not as complex as SetFuelCapacity
+    local ok = Ess.Safe.quiet(MrxPmc.AddFuelCapacity, n)
+    return ok and true or false
+end
+
+function Ess.Player.setFuelCapacity(n)
+    local ok, good = Ess.Safe.quiet(MrxPmc.SetFuelCapacity, n, true, true) -- MrxPmc.SetFuelCapacity(nQty, bCheat, bDoNotSyncFuel)
+    if ok and good then                                                    -- bCheat ignores the min300-9999max capacity limit
+        Ess.Safe.quiet(MrxPmc.DisplayResources)                            -- bDoNotSyncFuel being true allows CurrentFuel to exceed capacity
+    end                                                                    -- We have to call DisplayResources to update the UI with the new capacity
+    return (ok and good) and true or false
+end
+
+-- arg looking for Ess.Player.character(i) where i=0 for host or i=1 for client
+-- felt like putting an arg for the function, idk maybe it'll help for MP/co-op in the future
+function Ess.Player.fillFuel(uChar)
+    local nCurrentFuel, nFuelCapacity = Ess.Player.fuel()
+    local nDiff = (nFuelCapacity - nCurrentFuel)
+    Ess.Player.giveFuel(nCurrentFuel + nDiff)
+end
+
+function Ess.Player.resetFuel(uChar)
+    -- Ess.Player.fuel() gets both current and capacity in this specific format
+    -- cannot choose whether to get only current or capacity, both are required
+    local nCurrentFuel, nFuelCapacity = Ess.Player.fuel()
+    Ess.Player.giveFuel(nCurrentFuel - nCurrentFuel)
+end
+
+function Ess.Player.setInfiniteFuel(uChar, isEnabled)
+    -- start a state tracker so the getter can find its value
+    local EssInfiniteFuelState = Ess.State("EssInfiniteFuelStateLabel", { isEnabled = false })
+    -- if a menu presents no args, isEnabled is nil. Force it to Bool.
+    if isEnabled == nil then isEnabled = not EssInfiniteFuelState.isEnabled end 
+    isEnabled = isEnabled and true or false -- isEnabled can be true or false
+    if isEnabled and not EssInfiniteFuelState.isEnabled then
+        EssInfiniteFuelState.stop = Ess.On.script("SupportUsed", function(oSupport)
+            local n = oSupport and oSupport.nFuelConsumed
+            if n and n > 0 then Ess.Player.giveFuel(n) end     -- check the cost and refund what was charged
+        end)
+        -- force the State's bool to true to track it with the getter
+        EssInfiniteFuelState.isEnabled = true 
+    elseif not isEnabled and EssInfiniteFuelState.isEnabled then
+        -- disable the On.script, nil it out, and return Supportcosts to normal
+        -- stop() is a real thing for On.script to use. It's not well documented imo
+        if EssInfiniteFuelState.stop then EssInfiniteFuelState.stop(); EssInfiniteFuelState.stop = nil end
+        -- force the state Bool to false for tracking
+        EssInfiniteFuelState.isEnabled = false
+    end
+    return EssInfiniteFuelState.isEnabled -- give the result back to the State
+end
+
+-- compares the actual state of setInfiniteFuel to true
+-- the left side evals to its own Bool. so if false == true, result is false
+function Ess.Player.getInfiniteFuel(uChar)
+    return Ess.State("EssInfiniteFuelStateLabel", { isEnabled = false }).isEnabled == true
+end
+-- end functions by Ferdilanz /
 
 -- Ess.Player.pose(i) -> x, y, z, yaw, uChar, uPlayerSlot
 -- One-stop "where is this player, facing which way" -- promoted from uilib's private pose() helper.
