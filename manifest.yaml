@@ -3,7 +3,7 @@ format: 2
 shipment:
   name: ess
   title: Ess — Mercenaries 2 Lua essentials
-  version: 0.8.0
+  version: 0.9.0
   target: retail
   authors: [loganw234]
   description: >-
