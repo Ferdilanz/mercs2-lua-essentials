@@ -65,6 +65,9 @@ jobs:
           # before dying. That, the roster cycling, the count cap and the placement separation are all pure
           # logic, so they are provable here rather than only in a game.
           python3 tools/test_spawn.py
+          # The cheat functions, against ports of the game's own MrxPmc.AddFuelQty / AddCashQty: the fuel the
+          # tank ends up holding and the amount the HUD is told about, the refunds, toggles and weapon drops.
+          python3 tools/test_player_cheats.py
 
       - name: Upload built zip
         uses: actions/upload-artifact@v4
