@@ -11,6 +11,39 @@ section.
 
 ## [Unreleased]
 
+## [0.9.0]
+
+**Cheat functions for fuel, cash, ammo and weapons**, contributed by @Ferdilanz for the menace.pro Discord.
+
+### New
+
+- **`Ess.Player.setInfiniteCash(uChar, isEnabled)` / `getInfiniteCash(uChar)`.** Every cash deduction is
+  refunded through the game's `CashAdded` event. Income still counts.
+- **`Ess.Player.setInfiniteFuel(uChar, isEnabled)` / `getInfiniteFuel(uChar)`.** The fuel each support
+  call takes is refunded through the game's `SupportUsed` event.
+- **`Ess.Player.fillFuel(uChar)`** tops the tank up to capacity. **`Ess.Player.resetFuel(uChar)`** empties
+  it, which starts the game's "NoFuel" tutorial hint, as any drain to zero does. Both return `false` when
+  there is no player.
+- **`Ess.Player.setFuelCapacity(n)`** sets the capacity past the game's 300–9999 limits.
+  **`Ess.Player.addFuelCapacity(n)`** adds to it.
+- **`Ess.Human.getInfiniteAmmo(uChar)`**, the getter for `setInfiniteAmmo`.
+- **`Ess.Human.dropAllPrimaryWeapons(uChar, n)` / `dropAllSecondaryWeapons(uChar, n)`** drop up to `n`
+  weapons (default 4) and return how many dropped.
+
+### Changed
+
+- **`Ess.Human.dropAllWeapons(uChar)`** drops every weapon held, each once, and returns the count. It used
+  to look up the primary weapon twice and never drop a secondary.
+- **`Ess.Human.setInfiniteAmmo(uChar)`** with no second argument now toggles infinite ammo. It used to turn
+  it off. An explicit `true` or `false` behaves as before.
+- The infinite cash, fuel and ammo switches are one per session, not one per character. The `uChar`
+  argument is accepted but not used to pick a state.
+
+### Tests
+
+- `tools/test_player_cheats.py` runs the functions above offline, against ports of the game's own
+  `MrxPmc.AddFuelQty` and `AddCashQty`, and runs in CI.
+
 ## [0.8.0]
 
 **Ess loads on its own.** In 0.7.0 nothing ran the Shipment's modules: the game's `import` only binds a
