@@ -9,10 +9,14 @@
 --                                                 deliberately does NOT expose that one.
 --   Ess.Human.dropWeapon(uChar, uWeapon)         Human.Inventory.DropWeapon
 --   Ess.Human.primaryWeapon(uChar) -> uGuid|nil   Human.Inventory.GetPrimaryWeapon
---   Ess.Human.dropAllWeapons(uChar, sGetMainhandWeapon, sGetOffhandWeapon) <- written by Ferdilanz for the "menace.pro" Discord
 --   Ess.Human.secondaryWeapon(uChar) -> uGuid|nil Human.Inventory.GetSecondaryWeapon
 --   Ess.Human.allWeapons(uChar) -> { uGuid, ... }  Human.Inventory.GetAllWeapons (never nil, empty table)
 --   Ess.Human.setAllWeapons(uChar, tWeaponGuids)  Human.Inventory.SetAllWeapons
+--   
+--   Ess.Human.dropAllWeapons(uChar)               <-- written by Ferdilanz for the "menace.pro" Discord
+--   Ess.Human.dropAllPrimaryWeapons(uChar, iNumPrimaryWeapons)           |
+--   Ess.Human.dropAllSecondaryWeapons(uChar, iNumSecondaryWeapons)      _|
+--
 --   Ess.Human.reloadAll(uChar)                    Human.Inventory.ReloadAll(uChar, false)
 --   Ess.Human.doAction(uChar, sActionName)        Human.DoAction -- e.g. "Cower"/"Stand"/"Proximity"
 --   Ess.Human.disableWeapons(uChar) / .enableWeapons(uChar)
@@ -37,7 +41,7 @@
 --   Ess.Human.refillAmmo(uWeapon)                  the confirmed "set to GetMaxReserveAmmo" one-liner,
 --                                                   independently duplicated across pmccon001.lua/vzacon001.lua
 --   Ess.Human.setInfiniteAmmo(uChar, bOn)          Object.SetInfiniteAmmo -- maxes reserve ammo forever
---   Ess.Human.getInfiniteAmmo(uChar)              <-- written by Ferdilanz for the "menace.pro" discord
+--   Ess.Human.getInfiniteAmmo(uChar)              <-- written by Ferdilanz for the "menace.pro" Discord
 --                                                     | a getter for state tracking in menus |
 --   Ess.Easy.Human.giveWeapon(uChar, sTemplateName) -> ok    spawn-free "just give them a gun by name"
 
@@ -57,18 +61,6 @@ function Ess.Human.primaryWeapon(uChar)
     return (ok and w) or nil
 end
 
-function Ess.Human.dropAllWeapons(uChar, sGetMainhandWeapon, sGetOffhandWeapon)
-        local uChar = Ess.Player.character(i)
-        local sGetMainhandWeapon = Ess.Human.primaryWeapon(uChar)
-        if sGetMainhandWeapon then
-            Ess.Safe.quiet(Human.Inventory.DropWeapon(uChar, sGetMainhandWeapon))
-        end
-        local sGetOffhandWeapon = Ess.Human.primaryWeapon(uChar)
-        if sGetOffhandWeapon then
-            Ess.Safe.quiet(Human.Inventory.DropWeapon(uChar, sGetOffhandWeapon))
-        end
-end
-
 function Ess.Human.secondaryWeapon(uChar)
     local ok, w = Ess.Safe.quiet(Human.Inventory.GetSecondaryWeapon, uChar)
     return (ok and w) or nil
@@ -83,6 +75,70 @@ end
 function Ess.Human.setAllWeapons(uChar, tWeaponGuids)
     return Ess.Safe.quiet(Human.Inventory.SetAllWeapons, uChar, tWeaponGuids) and true or false
 end
+
+-- begin functions written by Ferdilanz \
+-- saves every equipped weapon to an array, then drops each of them and clears the array when done
+function Ess.Human.dropAllWeapons(uChar)
+        if not uChar then return 0 end
+        local tWeapons = {}
+        for _, uWeapon in ipairs(Ess.Human.allWeapons(uChar)) do
+            tWeapons[#tWeapons + 1] = uWeapon
+        end
+        local nDropped = 0
+        for _, uWeapon in ipairs(tWeapons) do
+            if uWeapon and Ess.Human.dropWeapon(uChar, uWeapon) then
+                nDropped = nDropped + 1
+            end
+        end
+        for k in pairs(tWeapons) do tWeapons[k] = nil end
+        return nDropped
+end
+
+-- modders: define who the player character is, then set how many primary weapons to drop
+-- player character doesn't exist? exit function early.
+-- no number of primaries entered? default: 4
+-- just in case future modding increases amount of primary weapons
+-- number of primaries less than 1? reject & exit.
+-- for-loop completes "iNumPrimaryWeapons" times
+-- but if there are no weapons to drop, break the loop early
+-- aka when Ess.Human.primaryWeapon(uChar) returns nil I guess
+-- return with number of weapons dropped
+function Ess.Human.dropAllPrimaryWeapons(uChar, iNumPrimaryWeapons)
+    if not uChar then return 0 end
+    if type(iNumPrimaryWeapons) ~= "number" then iNumPrimaryWeapons = 4 end
+    iNumPrimaryWeapons = math.floor(iNumPrimaryWeapons)
+    if iNumPrimaryWeapons < 1 then return 0 end
+    local nDropped = 0
+    for _ = 1, iNumPrimaryWeapons do
+        local uWeapon = Ess.Human.primaryWeapon(uChar)
+        if not uWeapon then
+            break
+        elseif Ess.Human.dropWeapon(uChar, uWeapon) then
+            nDropped = nDropped + 1
+        end
+    end
+    return nDropped
+end
+
+-- same as dropAllPrimaryWeapons but for secondaries
+-- aka Grenades & C4
+function Ess.Human.dropAllSecondaryWeapons(uChar, iNumSecondaryWeapons)
+    if not uChar then return 0 end
+    if type(iNumSecondaryWeapons) ~= "number" then iNumSecondaryWeapons = 4 end 
+    iNumSecondaryWeapons = math.floor(iNumSecondaryWeapons)
+    if iNumSecondaryWeapons < 1 then return 0 end
+    local nDropped = 0
+    for _ = 1, iNumSecondaryWeapons do
+        local uWeapon = Ess.Human.secondaryWeapon(uChar)
+        if not uWeapon then
+            break
+        elseif Ess.Human.dropWeapon(uChar, uWeapon) then
+            nDropped = nDropped + 1
+        end
+    end
+    return nDropped
+end
+-- end functions written by Ferdilanz /
 
 function Ess.Human.reloadAll(uChar)
     Ess.Safe.quiet(Human.Inventory.ReloadAll, uChar, false)
